@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Textures - Factions Archive</title>
+<link rel="icon" href="../Factions Archive Logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="textures">
+<div class="world"><div class="title">
+  <img src="../Factions Archive Logo.png" alt="">
+  <div><h1>Textures</h1><p>The texture pack behind Factions, and every block as it looks in the game.</p></div>
+</div></div>
+<main>
+<section class="panel pack"><img src="pack.png" alt=""><div>
+  <h2>Pixel Perfection Legacy</h2>
+  <p>A continuation of the popular 16x16 Pixel Perfection texture pack by XSSheep, updated for newer versions of Minecraft. Emphasizes cohesive color palettes, high contrast, and detailed pixel art.</p>
+  <a href="https://www.curseforge.com/minecraft/texture-packs/pixel-perfection-legacy" target="_blank">CurseForge Page</a>
+</div></section>
+<section class="tools">
+  <input type="search" id="searchInput" placeholder="Search textures, such as grass, ore or planks" aria-label="Search textures">
+  <div class="row" id="sets"></div>
+</section>
+<div class="grid" id="grid"></div>
+</main>
+<dialog id="detail"><div class="dhead"><h2 id="dName"></h2><button class="btn" id="dClose">Close</button></div>
+<div class="view" id="dView"></div><dl id="dInfo"></dl>
+<div class="row"><button class="btn" id="dTile">Toggle Single / 3x3</button><a class="btn main" id="dLink" download>Download</a></div></dialog>
+<script src="data.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+        // Recognisable block textures, shown first
+        const blockTextures = [
+            { file: "grass_block_top.png", name: "Grass Block Top" },
+            { file: "grass_block_side.png", name: "Grass Block Side" },
+            { file: "dirt.png", name: "Dirt" },
+            { file: "coarse_dirt.png", name: "Coarse Dirt" },
+            { file: "stone.png", name: "Stone" },
+            { file: "cobblestone.png", name: "Cobblestone" },
+            { file: "mossy_cobblestone.png", name: "Mossy Cobblestone" },
+            { file: "sand.png", name: "Sand" },
+            { file: "red_sand.png", name: "Red Sand" },
+            { file: "gravel.png", name: "Gravel" },
+            { file: "bedrock.png", name: "Bedrock" },
+            { file: "obsidian.png", name: "Obsidian" },
+            { file: "crying_obsidian.png", name: "Crying Obsidian" },
+            { file: "coal_ore.png", name: "Coal Ore" },
+            { file: "iron_ore.png", name: "Iron Ore" },
+            { file: "gold_ore.png", name: "Gold Ore" },
+            { file: "redstone_ore.png", name: "Redstone Ore" },
+            { file: "lapis_ore.png", name: "Lapis Ore" },
+            { file: "diamond_ore.png", name: "Diamond Ore" },
+            { file: "emerald_ore.png", name: "Emerald Ore" },
+            { file: "nether_gold_ore.png", name: "Nether Gold Ore" },
+            { file: "nether_quartz_ore.png", name: "Nether Quartz Ore" },
+            { file: "gold_block.png", name: "Gold Block" },
+            { file: "iron_block.png", name: "Iron Block" },
+            { file: "diamond_block.png", name: "Diamond Block" },
+            { file: "emerald_block.png", name: "Emerald Block" },
+            { file: "oak_planks.png", name: "Oak Planks" },
+            { file: "spruce_planks.png", name: "Spruce Planks" },
+            { file: "birch_planks.png", name: "Birch Planks" },
+            { file: "jungle_planks.png", name: "Jungle Planks" },
+            { file: "acacia_planks.png", name: "Acacia Planks" },
+            { file: "dark_oak_planks.png", name: "Dark Oak Planks" },
+            { file: "mangrove_planks.png", name: "Mangrove Planks" },
+            { file: "cherry_planks.png", name: "Cherry Planks" },
+            { file: "bamboo_planks.png", name: "Bamboo Planks" },
+            { file: "crafting_table_top.png", name: "Crafting Table Top" },
+            { file: "crafting_table_side.png", name: "Crafting Table Side" },
+            { file: "furnace_front.png", name: "Furnace Front" },
+            { file: "furnace_side.png", name: "Furnace Side" },
+            { file: "dispenser_front.png", name: "Dispenser Front" },
+            { file: "dropper_front.png", name: "Dropper Front" },
+            { file: "bookshelf.png", name: "Bookshelf" },
+            { file: "tnt_side.png", name: "TNT" },
+            { file: "glass.png", name: "Glass" },
+            { file: "glowstone.png", name: "Glowstone" },
+            { file: "sponge.png", name: "Sponge" },
+            { file: "wet_sponge.png", name: "Wet Sponge" },
+            { file: "red_wool.png", name: "Red Wool" },
+            { file: "blue_wool.png", name: "Blue Wool" },
+            { file: "green_wool.png", name: "Green Wool" },
+            { file: "yellow_wool.png", name: "Yellow Wool" },
+            { file: "black_wool.png", name: "Black Wool" },
+            { file: "white_wool.png", name: "White Wool" },
+            { file: "ice.png", name: "Ice" },
+            { file: "blue_ice.png", name: "Blue Ice" },
+            { file: "packed_ice.png", name: "Packed Ice" },
+            { file: "red_mushroom.png", name: "Red Mushroom" },
+            { file: "brown_mushroom.png", name: "Brown Mushroom" },
+            { file: "melon_side.png", name: "Melon Side" },
+            { file: "pumpkin_side.png", name: "Pumpkin Side" },
+            { file: "carved_pumpkin.png", name: "Carved Pumpkin" },
+            { file: "bricks.png", name: "Bricks" },
+            { file: "stone_bricks.png", name: "Stone Bricks" },
+            { file: "mossy_stone_bricks.png", name: "Mossy Stone Bricks" },
+            { file: "cracked_stone_bricks.png", name: "Cracked Stone Bricks" },
+            { file: "chiseled_stone_bricks.png", name: "Chiseled Stone Bricks" },
+            { file: "mycelium_side.png", name: "Mycelium Side" },
+            { file: "mycelium_top.png", name: "Mycelium Top" },
+            { file: "sea_lantern.png", name: "Sea Lantern" },
+            { file: "magma.png", name: "Magma Block" },
+            { file: "redstone_lamp.png", name: "Redstone Lamp" },
+            { file: "honey_block_side.png", name: "Honey Block" },
+            { file: "slime_block.png", name: "Slime Block" },
+            { file: "sculk.png", name: "Sculk" }
+        ];
+
+const $=id=>document.getElementById(id),grid=$('grid'),search=$('searchInput'),dlg=$('detail');
+const file=(dir,f)=>({name:pretty(f),file:f,src:dir+f.split('/').map(encodeURIComponent).join('/')});
+const SETS=[
+  ['Featured',blockTextures.map(t=>({...t,src:'blocks/'+t.file}))],
+  ['Full pack',TEXTURES.pack.map(f=>file('blocks/',f))],
+  ['In-game blocks',TEXTURES.blocks.map(b=>({name:pretty(b.n),file:b.n,b}))],
+  ['Game files',TEXTURES.files.map(f=>file('game/',f))]];
+let set=0,active=null,tiled=true;
+const count=el('span',{className:'count',role:'status'});
+$('sets').append(...SETS.map(([t,a],i)=>el('button',{className:'btn',textContent:`${t} (${num(a.length)})`,onclick:()=>{set=i;render()}})),count);
+const sprite=(e,i,s)=>Object.assign(e.style,{backgroundImage:'url(game-blocks.png)',backgroundSize:`${s*30}px auto`,backgroundPosition:`${-(i%30)*s}px ${-Math.floor(i/30)*s}px`,imageRendering:'auto'});
+function slot(t){
+  const pic=t.b?el('i'):el('img',{src:t.src,alt:'',loading:'lazy'});if(t.b)sprite(pic,t.b.i,64);
+  return el('button',{className:'slot',title:t.file,onclick:()=>open(t)},pic,t.name);
+}
+function render(){
+  const q=search.value.trim().toLowerCase(),a=SETS[set][1].filter(t=>t.name.toLowerCase().includes(q)||t.file.toLowerCase().includes(q));
+  [...$('sets').querySelectorAll('.btn')].forEach((b,i)=>b.setAttribute('aria-pressed',i===set));count.textContent=q?`${num(a.length)} found`:'';
+  grid.replaceChildren(...(a.length?a.map(slot):[el('p',{className:'panel empty',style:'grid-column:1/-1',textContent:'No textures match that search in this set.'})]));
+}
+function preview(){
+  const v=$('dView'),b=active.b;v.removeAttribute('style');v.className='view'+(b||!tiled?' one':'');
+  if(b){sprite(v,b.i,234);v.style.backgroundRepeat='no-repeat'}else v.style.backgroundImage=`url("${active.src}")`;
+}
+function open(t){
+  active=t;const b=t.b;$('dName').textContent=t.name;$('dTile').hidden=$('dLink').hidden=!!b;if(!b){$('dLink').href=t.src;$('dLink').download=t.file.split('/').pop()}
+  const rows=b?[['Durability',b.u?'Unbreakable':b.d],['Light level',b.l],['Stack size',b.s],['Model',b.m[0]||'Custom mesh'],['ID',b.n]]:[['File',t.file]];
+  $('dInfo').replaceChildren(...rows.flatMap(([k,x])=>[el('dt',{textContent:k}),el('dd',{textContent:x})]));preview();dlg.showModal();
+}
+$('dTile').onclick=()=>{tiled=!tiled;preview()};$('dClose').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+search.oninput=render;render();
+</script>
+</body>
+</html>
