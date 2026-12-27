@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sounds - Factions Archive</title>
+<link rel="icon" href="../Factions Archive Logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="sounds">
+<div class="world"><div class="title">
+  <img src="../Factions Archive Logo.png" alt="">
+  <div><h1>Sounds</h1><p>Every effect and music track, with where it came from.</p></div>
+</div></div>
+<main>
+<section class="tools">
+  <input type="search" id="searchInput" placeholder="Search sounds by name" aria-label="Search sounds">
+  <div class="row" id="filterTags"></div>
+</section>
+<div class="sounds" id="list"></div>
+</main>
+<dialog id="videoDialog"><div class="dhead"><h2>WET FART VIEWPORT</h2><button class="btn">Close</button></div><video id="fartVideo" controls style="width:100%" src="../sound files/2025-11-22_21-20-05.mov" preload="none"></video></dialog>
+<script src="waves.js"></script>
+<script src="../assets/site.js"></script>
+<script>
+        // Built from 'Sound Credits.md' and local files
+        const soundsData = [
+            // Music and ambience (converted from game build 172)
+            { name: "Rocky Dreams", filename: "Music/Rocky Dreams.mp3", category: "music", credits: "Made with Suno AI" },
+            { name: "Rocky Dreams [non ai]", filename: "Music/Rocky Dreams [non ai].mp3", category: "music", credits: "Version named non-AI in the game files" },
+            { name: "Between leaves (FOREST SONG)", filename: "Between leaves (FOREST SONG).mp3", category: "music", credits: "Forest song" },
+            { name: "dungeon_ambient_1", filename: "dungeon_ambient_1.ogg", category: "music", credits: "Dungeon ambience" },
+            { name: "468448__maarten91__binaural-birds-loop-2", filename: "Music/468448__maarten91__binaural-birds-loop-2.wav", category: "music", credits: '<a href="https://freesound.org/people/maarten91/sounds/468448/" target="_blank">Freesound binaural birds loop</a>' },
+
+            // Backpack
+            { name: "backpack_equip", filename: "Backpack/backpack_equip.ogg", category: "backpack", credits: "Default pack equip sound" },
+            { name: "backpack_unequip", filename: "Backpack/backpack_unequip.ogg", category: "backpack", credits: "Default pack unequip sound" },
+            
+            // Block Placement
+            { name: "pop1", filename: "Block Placement/pop1.mp3", category: "block-placement", credits: "Block placement pop variation 1" },
+            { name: "pop2", filename: "Block Placement/pop2.mp3", category: "block-placement", credits: "Block placement pop variation 2" },
+            { name: "pop3", filename: "Block Placement/pop3.mp3", category: "block-placement", credits: "Block placement pop variation 3" },
+            { name: "pop4", filename: "Block Placement/pop4.mp3", category: "block-placement", credits: "Block placement pop variation 4" },
+            { name: "pop5", filename: "Block Placement/pop5.mp3", category: "block-placement", credits: "Block placement pop variation 5" },
+            { name: "bubble-pop", filename: "bubble-pop.ogg", category: "block-placement", credits: "Bubble pop sound effect" },
+
+            // Gauntlet
+            { 
+                name: "heavy-greatsword-slash-in-the-air-1-450242", 
+                filename: "Gauntlet/heavy-greatsword-slash-in-the-air-1-450242.mp3", 
+                category: "gauntlet", 
+                credits: '<a href="https://pixabay.com/sound-effects/heavy-greatsword-slash-in-the-air-1-450242/" target="_blank">Pixabay Greatsword SFX</a>' 
+            },
+
+            // Hit
+            { name: "hit", filename: "Hit/hit.ogg", category: "hit", credits: "Default damage hit sound" },
+            { name: "sword hit player 5", filename: "Hit/sword hit player 5.mp3", category: "hit", credits: "Sword hit player sound variation 5" },
+            { name: "sword hit player 6", filename: "Hit/sword hit player 6.mp3", category: "hit", credits: "Sword hit player sound variation 6" },
+            { name: "sword hit player 7", filename: "Hit/sword hit player 7.mp3", category: "hit", credits: "Sword hit player sound variation 7" },
+            { name: "block_hit", filename: "block_hit.ogg", category: "hit", credits: "Sound trigger when hitting block" },
+            { name: "impact1", filename: "Walking/impact1.mp3", category: "hit", credits: "Impact sound variation 1" },
+            { name: "impact2", filename: "Walking/impact2.mp3", category: "hit", credits: "Impact sound variation 2" },
+            { name: "impact3", filename: "Walking/impact3.mp3", category: "hit", credits: "Impact sound variation 3" },
+            { name: "impact4", filename: "Walking/impact4.mp3", category: "hit", credits: "Impact sound variation 4" },
+            { name: "impact5", filename: "Walking/impact5.mp3", category: "hit", credits: "Impact sound variation 5" },
+            { name: "impact6", filename: "Walking/impact6.mp3", category: "hit", credits: "Impact sound variation 6" },
+            { name: "impact7", filename: "Walking/impact7.mp3", category: "hit", credits: "Impact sound variation 7" },
+
+            // Interactions
+            { name: "SO_BlockPickup", filename: "Interactions/SO_BlockPickup.ogg", category: "interactions", credits: "Triggered on block pickup" },
+            { name: "SO_BlockPlace", filename: "Interactions/SO_BlockPlace.ogg", category: "interactions", credits: "Triggered on block place" },
+
+            // Player
+            { 
+                name: "413180__micahlg__male_hurt13", 
+                filename: "Player/413180__micahlg__male_hurt13.ogg", 
+                category: "player", 
+                credits: '<a href="https://freesound.org/people/micahlg/sounds/413180/" target="_blank">Freesound male hurt</a>' 
+            },
+            { name: "man-die-sound", filename: "man-die-sound.ogg", category: "player", credits: "Classic death sound indicator" },
+            { name: "heartbeat-single", filename: "Player/heartbeat-single.wav", category: "player", credits: "Low health single heartbeat" },
+            { name: "sub-heartbeat", filename: "Player/sub-heartbeat.wav", category: "player", credits: "Sub-bass low health heartbeat loop" },
+
+            // Weapons (Swings & Hits)
+            { name: "sword hits sword 1", filename: "SwordVsSword/sword hits sword 1.mp3", category: "weapons", credits: "Sword clashing sound 1" },
+            { name: "sword hits sword 2", filename: "SwordVsSword/sword hits sword 2.mp3", category: "weapons", credits: "Sword clashing sound 2" },
+            { name: "sword hits sword 3", filename: "SwordVsSword/sword hits sword 3.mp3", category: "weapons", credits: "Sword clashing sound 3" },
+            { name: "sword hits sword 4", filename: "SwordVsSword/sword hits sword 4.mp3", category: "weapons", credits: "Sword clashing sound 4" },
+            { name: "sword hits sword 5", filename: "SwordVsSword/sword hits sword 5.mp3", category: "weapons", credits: "Sword clashing sound 5" },
+            { name: "sword hits sword 6", filename: "SwordVsSword/sword hits sword 6.mp3", category: "weapons", credits: "Sword clashing sound 6" },
+            { name: "sword hits sword 7", filename: "SwordVsSword/sword hits sword 7.mp3", category: "weapons", credits: "Sword clashing sound 7" },
+            { name: "sword swing 1", filename: "Sword/Swing/sword swing 1.mp3", category: "weapons", credits: "Sword swing whoosh 1" },
+            { name: "sword swing 3", filename: "Sword/Swing/sword swing 3.mp3", category: "weapons", credits: "Sword swing whoosh 3" },
+            { name: "sword swing 4", filename: "Sword/Swing/sword swing 4.mp3", category: "weapons", credits: "Sword swing whoosh 4" },
+            { name: "sword swing 5", filename: "Sword/Swing/sword swing 5.mp3", category: "weapons", credits: "Sword swing whoosh 5" },
+            { name: "sword swing 6", filename: "Sword/Swing/sword swing 6.mp3", category: "weapons", credits: "Sword swing whoosh 6" },
+            { name: "sword swing 7", filename: "Sword/Swing/sword swing 7.mp3", category: "weapons", credits: "Sword swing whoosh 7" },
+            { name: "freeze staff swing 4", filename: "SwingGeneric/freeze staff swing 4.mp3", category: "weapons", credits: "Freeze staff basic swing 4" },
+            { name: "freeze staff swing 5", filename: "SwingGeneric/freeze staff swing 5.mp3", category: "weapons", credits: "Freeze staff basic swing 5" },
+            { name: "freeze-cast", filename: "freeze-cast.wav", category: "weapons", credits: "Freeze spell casting audio effect" },
+
+            // Blocks
+            { name: "dirtplace", filename: "Blocks/Dirt/DirtPlace.mp3", category: "blocks", credits: "Dirt: Placement sound" },
+            { name: "block_dispense", filename: "Blocks/Dispenser/block_dispense.ogg", category: "blocks", credits: "Dispenser: Dispense mechanism sound (unused?)" },
+            { name: "minecraft_style_ligh (Grass)", filename: "Blocks/Grass/minecraft_style_ligh.mp3", category: "blocks", credits: "Grass: Light block step sound" },
+            { name: "minecraft_style_ligh-2 (Dirt)", filename: "Blocks/Dirt/minecraft_style_ligh-2.mp3", category: "blocks", credits: "Dirt: step variant 2" },
+            { name: "minecraft_style_ligh-2 (Grass)", filename: "Blocks/Grass/minecraft_style_ligh-2.mp3", category: "blocks", credits: "Grass: step variant 2" },
+            { name: "minecraft_style_ligh-2 (Planks)", filename: "Blocks/Planks/minecraft_style_ligh-2.mp3", category: "blocks", credits: "Planks: step variant 2" },
+            { name: "dramatic_minecraft_s-3 (Stone Bricks)", filename: "Blocks/Stone Bricks/dramatic_minecraft_s-3.mp3", category: "blocks", credits: "Stone Bricks: dramatic step variant 3" },
+            { name: "minecraft_style_ligh-4 (Stone)", filename: "Blocks/Stone/minecraft_style_ligh-4.mp3", category: "blocks", credits: "Stone: step variant 4" },
+            { name: "minecraft_style_ligh-5 (Stone)", filename: "Blocks/Stone/minecraft_style_ligh-5.mp3", category: "blocks", credits: "Stone: step variant 5" },
+            { name: "dramatic_minecraft_s-7 (Stone Bricks)", filename: "Blocks/Stone Bricks/dramatic_minecraft_s-7.mp3", category: "blocks", credits: "Stone Bricks: dramatic step variant 7" },
+            { name: "minecraft_style_ligh-8 (Planks)", filename: "Blocks/Planks/minecraft_style_ligh-8.mp3", category: "blocks", credits: "Planks: step variant 8" },
+            { name: "minecraft_style_ligh-10 (Planks)", filename: "Blocks/Planks/minecraft_style_ligh-10.mp3", category: "blocks", credits: "Planks: step variant 10" },
+
+            // Misc
+            { 
+                name: "221532__unfa__glass-break-2", 
+                filename: "221532__unfa__glass-break-2.ogg", 
+                category: "misc", 
+                credits: 'Used when tools break | <a href="https://freesound.org/people/unfa/sounds/221532/" target="_blank">Freesound Glass Break</a>' 
+            },
+            { 
+                name: "wet_fart", 
+                filename: "wet_fart.ogg", 
+                category: "misc", 
+                credits: 'Death testing sound | <a href="https://www.myinstants.com/en/instant/wet-fart-sound-44439/" target="_blank">MyInstants Source</a>',
+                videoFile: "2025-11-22_21-20-05.mov"
+            }
+        ];
+
+const list=document.getElementById('list'),search=document.getElementById('searchInput'),tags=document.getElementById('filterTags'),dlg=document.getElementById('videoDialog'),video=document.getElementById('fartVideo');
+const PLAY='<svg class="ico" viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="M1 0h2v1h2v1h1v1h1v2H6v1H5v1H3v1H1z"/></svg>',PAUSE='<svg class="ico" viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="M1 0h2v8H1zM5 0h2v8H5z"/></svg>';
+const CATS=[['all','All'],['music','Music'],['backpack','Backpack'],['block-placement','Block Placement'],['gauntlet','Gauntlet'],['hit','Hit'],['interactions','Interactions'],['player','Player'],['weapons','Weapons'],['blocks','Blocks'],['misc','Misc']];
+const audio=new Audio();let current=null,cat='all';
+const path=f=>'../sound files/'+f.split('/').map(encodeURIComponent).join('/'),time=s=>s<10?s.toFixed(1)+'s':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const count=el('span',{className:'count',role:'status'});
+tags.append(...CATS.map(([k,t])=>{const b=el('button',{className:'btn',textContent:t,onclick:()=>{cat=k;render()}});b.dataset.k=k;return b}),count);
+function paint(){
+  list.querySelectorAll('.sound').forEach(c=>{
+    const on=c.dataset.f===current,p=on&&audio.duration?audio.currentTime/audio.duration:0,b=c.querySelector('.play'),playing=on&&!audio.paused;
+    if(b.dataset.on!==String(playing)){b.dataset.on=playing;b.innerHTML=playing?PAUSE:PLAY;b.setAttribute('aria-label',(playing?'Pause ':'Play ')+c.dataset.n)}
+    if(on||c.dataset.lit){c.querySelectorAll('rect').forEach((r,i)=>r.classList.toggle('on',p>0&&i/40<p));c.dataset.lit=on?1:''}
+  });
+}
+function toggle(f,at){
+  if(current!==f){current=f;audio.src=path(f)}else if(at===undefined&&!audio.paused){audio.pause();return}
+  if(at!==undefined){const go=()=>audio.currentTime=at*audio.duration;audio.readyState?go():audio.addEventListener('loadedmetadata',go,{once:true})}
+  audio.play().catch(()=>{});
+}
+for(const e of['play','pause','timeupdate'])audio.addEventListener(e,paint);
+audio.addEventListener('ended',()=>{current=null;paint()});
+function card(s){
+  const[d,w]=WAVES[s.filename]||[0,''],c=el('article',{className:'panel sound'});c.dataset.f=s.filename;c.dataset.n=s.name;
+  const wave=el('div',{className:'wave',innerHTML:'<svg viewBox="0 0 160 34" preserveAspectRatio="none" width="100%" height="34" shape-rendering="crispEdges">'+[...w].map((v,i)=>{const h=2+v*4;return`<rect x="${i*4}" y="${17-h/2}" width="3" height="${h}"/>`}).join('')+'</svg>'});
+  wave.onclick=e=>{const r=wave.getBoundingClientRect();toggle(s.filename,(e.clientX-r.left)/r.width)};
+  const row=el('div',{className:'row'},el('a',{className:'btn',href:path(s.filename),download:s.filename.split('/').pop(),textContent:'Download'}));
+  if(s.videoFile)row.append(el('button',{className:'btn',textContent:'Watch Video',onclick:()=>{audio.pause();dlg.showModal();video.play()}}));
+  row.append(el('span',{className:'count',textContent:time(d)}));
+  c.append(el('button',{className:'btn main play',onclick:()=>toggle(s.filename)}),el('h3',{textContent:s.name}),wave,el('p',{innerHTML:s.credits}),row);return c;
+}
+function render(){
+  const q=search.value.toLowerCase(),a=soundsData.filter(s=>(cat==='all'||s.category===cat)&&(s.name+s.credits).toLowerCase().includes(q));
+  tags.querySelectorAll('.btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cat));count.textContent=`${a.length} sound${a.length===1?'':'s'}`;
+  list.replaceChildren(...(a.length?a.map(card):[el('p',{className:'panel empty',textContent:'No sounds match that search.'})]));paint();
+}
+search.oninput=render;dlg.onclick=e=>{if(e.target===dlg||e.target.tagName==='BUTTON')dlg.close()};dlg.onclose=()=>{video.pause();video.currentTime=0};
+render();
+</script>
+</body>
+</html>

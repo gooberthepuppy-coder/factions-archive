@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Converter - Factions Archive</title>
+<link rel="icon" href="../Factions Archive Logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}main>*{min-width:0}
+#drop .row{gap:18px 36px;margin-bottom:14px}#drop label{display:block;min-width:0;max-width:100%}#drop p{margin-top:6px;color:var(--muted)}#drop code{color:var(--text)}
+#drop.over{border-color:var(--gold);background:#3a3330}
+input[type=file]{display:block;margin-top:8px;width:100%;font:inherit;border:0}
+input::file-selector-button,#out button,#cancel{min-height:44px;padding:6px 16px;margin-right:12px;background:#4a423e;color:var(--text);font:inherit;border:3px solid;border-color:var(--light) var(--dark) var(--dark) var(--light);cursor:pointer}
+#out button{margin:0}#out button:hover,#cancel:hover{background:#5d534e}#out #all,input::file-selector-button{background:#4a7f2d;border-color:#83bd5c #22400f #22400f #83bd5c}
+#tabs button[aria-pressed=true]{background:var(--gold);color:#241a08}
+code,.mono{font-family:inherit}
+#wall{display:block;width:100%;background:var(--slot);image-rendering:pixelated;margin-bottom:12px}
+#status,.dl,#tabs,#bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.dl,#tabs,#bar{margin-bottom:14px}#status progress{flex:1 1 200px;height:22px;accent-color:#6fae48}
+#bar input{width:260px;margin-left:8px}#warn{margin-bottom:14px}#warn ul{padding-left:24px;color:var(--muted)}#error{color:var(--red);white-space:pre-line}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:3px solid #0b0908;padding:8px 12px;text-align:left;vertical-align:top}th{background:var(--slot);color:var(--gold)}
+summary{cursor:pointer;white-space:nowrap}pre{max-width:75vw;overflow:auto;font-size:14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}#grid.few{grid-template-columns:repeat(auto-fill,minmax(240px,340px))}
+#grid a{display:block;background:var(--slot);padding:8px;font-size:14px;line-height:1.25;overflow-wrap:anywhere}#grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:6px}
+#models{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px}#models select{width:100%;max-height:480px;align-self:start;background:var(--slot);color:var(--text);font:inherit}#gl{display:block;width:100%;height:480px;cursor:grab;touch-action:none;margin-bottom:10px}
+#sounds{list-style:none}#sounds li{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:center;padding:8px 0;border-bottom:3px solid #0b0908;overflow-wrap:anywhere}#sounds audio{width:100%}
+td img{width:32px;height:32px;object-fit:cover;object-position:top;display:block}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:24px 48px}.two p{margin-bottom:12px}
+@media(max-width:700px){#models,#sounds li{grid-template-columns:minmax(0,1fr)}#models select{max-height:200px}#gl{height:320px}}
+</style>
+</head>
+<body data-page="converter">
+<div class="world"><div class="title">
+  <img src="../Factions Archive Logo.png" alt="">
+  <div><h1>Converter</h1><p>Turn LMNL asset files into PNG, GLB, OBJ, MP3 and JSON files you can open in Unity or Blender.</p></div>
+</div></div>
+<main>
+  <div class="panel" id="drop">
+    <h2>Drop LMNL assets here</h2>
+    <div class="row">
+      <label>Choose files<input type="file" id="pick" multiple></label>
+      <label>Or a whole folder<input type="file" id="dir" webkitdirectory multiple></label>
+    </div>
+    <p>Accepts <code>.texture</code> <code>.sound</code> <code>.static_mesh</code> <code>.material</code> <code>.data_asset</code> <code>.font</code></p>
+    <p>To get a textured model, drop its mesh, material and texture files together.</p>
+    <p>Conversion runs in this browser tab. Nothing is uploaded.</p>
+  </div>
+<section class="panel" id="error" role="alert" hidden></section>
+
+<section class="panel" id="work" hidden>
+  <canvas id="wall" aria-label="Block textures, added as each one is converted"></canvas>
+  <div id="status"><span id="stage" role="status"></span><progress id="prog" max="1" value="0" aria-label="Conversion progress"></progress><button id="cancel">Cancel</button></div>
+</section>
+
+<section class="panel" id="out" hidden>
+  <h2 id="sum"></h2>
+  <div class="dl"><button id="all">Download everything</button><span id="parts" class="dl"></span></div>
+  <details id="warn" hidden><summary></summary><ul class="mono"></ul></details>
+  <div id="tabs" role="group" aria-label="Preview"></div>
+  <div id="bar"><label>Search <input type="search" id="q"></label><span id="n"></span></div>
+  <div id="view"></div>
+</section>
+
+<section class="panel">
+  <h2>What you get</h2>
+  <div class="scroll"><table>
+    <tr><th>You drop</th><th>You get</th></tr>
+    <tr><td><code>.texture</code></td><td>PNG at full size. The sky becomes six Radiance HDR cube faces.</td></tr>
+    <tr><td><code>.static_mesh</code></td><td>GLB, plus OBJ and MTL. Textured if you include its material and texture files.</td></tr>
+    <tr><td><code>.sound</code></td><td>The original MP3, OGG or WAV, not re-encoded</td></tr>
+    <tr><td><code>.data_asset</code></td><td>JSON: block definitions, block models, the atlas layout, or a plain property list for anything else</td></tr>
+    <tr><td><code>.material</code></td><td>JSON property list</td></tr>
+    <tr><td><code>.font</code></td><td>PNG glyph atlas and JSON metrics</td></tr>
+  </table></div>
+</section>
+
+<section class="panel two">
+  <div>
+    <h2>Importing into Unity</h2>
+    <p>PNG, HDR, OBJ and audio import directly. GLB needs a package such as glTFast.</p>
+    <p>Use point filtering and no compression on block textures. Meshes are Y-up and right-handed, with counter-clockwise front faces.</p>
+    <p>In the JSON, <code>model:X</code> means entry <code>X</code> in <code>block_models.json</code>. Block models use 1/16-block units.</p>
+  </div>
+  <div>
+    <h2>Limits</h2>
+    <p>Tested on assets from build 172 only. Other builds may use a different layout; files that fail are listed after conversion.</p>
+    <p>Scenes, prefabs and compiled shaders are not supported. Property lists guess whether each value is a number, text or an ID.</p>
+    <p>The game’s art and audio belong to its developer and possibly third parties. Get permission before sharing what you extract.</p>
+  </div>
+</section>
+
+</main>
+<script type="text/plain" id="core">
+// Port of lmnl_asset.py, lmnl_tree.py, export_tex_snd.py and export_mesh_blocks.py.
+// Runs in a Web Worker, and in Node for testing.
+const td=new TextDecoder(),te=new TextEncoder();
+const dv=b=>new DataView(b.buffer,b.byteOffset,b.byteLength);
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+const CRC=new Uint32Array(256).map((_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+function crc(...a){let c=~0;for(const b of a)for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return ~c>>>0}
+async function pipe(b,s){return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer())}
+
+// ---------- LMNL container
+function lz4(s,n){
+  const o=new Uint8Array(n);let i=0,j=0;
+  while(i<s.length){
+    const t=s[i++];let l=t>>4,b;
+    if(l===15)do{b=s[i++];l+=b}while(b===255);
+    if(i+l>s.length||j+l>n)throw Error('LZ4 literal overruns');
+    o.set(s.subarray(i,i+l),j);i+=l;j+=l;
+    if(i>=s.length)break;
+    const d=s[i]|s[i+1]<<8;i+=2;if(!d||d>j)throw Error('LZ4 bad offset');
+    let m=t&15;if(m===15)do{b=s[i++];m+=b}while(b===255);
+    m+=4;if(j+m>n)throw Error('LZ4 match overruns');
+    if(d>=m){o.copyWithin(j,j-d,j-d+m);j+=m}else for(;m--;j++)o[j]=o[j-d];
+  }
+  if(j!==n)throw Error(`LZ4 size ${j}, expected ${n}`);
+  return o;
+}
+function unpack(b){
+  const v=dv(b),u=p=>Number(v.getBigUint64(p,true)),h=u(0),p=40+u(32),raw=u(p),comp=u(p+8),body=b.subarray(h+16);
+  if(comp===body.length&&comp!==raw)return lz4(body,raw);
+  if(raw===body.length)return body;
+  throw Error(`unexpected container sizes (raw ${raw}, compressed ${comp}, body ${body.length})`);
+}
+class Arr{constructor(stride,count,data){Object.assign(this,{stride,count,data})}}
+function tree(b){
+  const v=dv(b);let p=8;
+  const u32=()=>{p+=4;return v.getUint32(p-4,true)},u64=()=>{p+=8;return Number(v.getBigUint64(p-8,true))};
+  const bad=m=>{throw Error(`property tree: ${m} at ${p}`)};
+  const size=end=>{const s=u64();if(p+s>end)bad('size '+s);return p+s};
+  function fields(n,end){
+    const o=Object.create(null);
+    while(n--){const t=u32(),l=u64();if(l>4096||p+l>end)bad('name length '+l);const k=td.decode(b.subarray(p,p+l));p+=l;o[k]=value(t,end)}
+    return o;
+  }
+  function entry(c,e){const o=fields(c,e);if(p!==e)bad('entry end');return o}
+  function value(t,end){
+    if(t===0){u64();const e=size(end),r=b.subarray(p,e);p=e;return r}
+    if(t===1){const n=u64();p+=16;const e=size(end);return entry(n,e)}
+    if(t===2){const n=u64(),et=u32(),e=size(end),r=array(n,et,e);p=e;return r}
+    if(t===3){
+      const n=u64();p+=8;const e=size(end),o=Object.create(null);
+      for(let i=0;i<n;i++){
+        const kv=[0,0].map(()=>{const c=u64();return entry(c,size(e))});
+        const k=kv[0]['<key>'],l=k.length>=8?Number(dv(k).getBigUint64(0,true)):-1,name=l===k.length-8?td.decode(k.subarray(8)):hex(k);
+        const ks=Object.keys(kv[1]);o[name]=ks.length===1&&ks[0]==='<value>'?kv[1]['<value>']:kv[1];
+      }
+      if(p!==e)bad('dictionary end');return o;
+    }
+    bad('type '+t);
+  }
+  function array(n,et,e){
+    if(et===0){if(p===e)return new Arr(0,n,new Uint8Array());const st=u32();if(size(e)!==e)bad('raw array');return new Arr(st,n,b.subarray(p,e))}
+    const o=[];
+    for(let i=0;i<n;i++){
+      if(et===1){const c=u64();o.push(entry(c,size(e)))}
+      else if(et===2){const c=u64(),t=u32(),s=size(e);o.push(array(c,t,s));p=s}
+      else bad('element type '+et);
+    }
+    if(p!==e)bad('array end');return o;
+  }
+  const r=value(1,b.length);if(p!==b.length)bad('trailing data');return r;
+}
+
+// ---------- images
+function qoi(b){
+  const v=dv(b),w=v.getUint32(4),h=v.getUint32(8),n=w*h*4,o=new Uint8Array(n),ix=new Uint8Array(256);
+  let p=14,r=0,g=0,bl=0,a=255,j=0,min=255;
+  while(j<n){
+    if(p>=b.length)throw Error('QOI data ends early');
+    const t=b[p++];let run=1;
+    if(t===254){r=b[p++];g=b[p++];bl=b[p++]}
+    else if(t===255){r=b[p++];g=b[p++];bl=b[p++];a=b[p++]}
+    else if(t<64){const k=t*4;r=ix[k];g=ix[k+1];bl=ix[k+2];a=ix[k+3]}
+    else if(t<128){r=r+(t>>4&3)-2&255;g=g+(t>>2&3)-2&255;bl=bl+(t&3)-2&255}
+    else if(t<192){const e=b[p++],q=(t&63)-32;r=r+q-8+(e>>4)&255;g=g+q&255;bl=bl+q-8+(e&15)&255}
+    else run=(t&63)+1;
+    const k=(r*3+g*5+bl*7+a*11)%64*4;ix[k]=r;ix[k+1]=g;ix[k+2]=bl;ix[k+3]=a;
+    if(a<min)min=a;
+    while(run--&&j<n){o[j]=r;o[j+1]=g;o[j+2]=bl;o[j+3]=a;j+=4}
+  }
+  return{w,h,px:o,min};
+}
+function chunk(type,d){const r=new Uint8Array(12+d.length),v=dv(r);v.setUint32(0,d.length);r.set(te.encode(type),4);r.set(d,8);v.setUint32(8+d.length,crc(r.subarray(4,8+d.length)));return r}
+function join(a){const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;for(const x of a){o.set(x,p);p+=x.length}return o}
+async function png(w,h,px){
+  const raw=new Uint8Array(h*(w*4+1));for(let y=0;y<h;y++)raw.set(px.subarray(y*w*4,(y+1)*w*4),y*(w*4+1)+1);
+  const hd=new Uint8Array(13),v=dv(hd);v.setUint32(0,w);v.setUint32(4,h);hd[8]=8;hd[9]=6;
+  return join([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',hd),chunk('IDAT',await pipe(raw,new CompressionStream('deflate'))),chunk('IEND',new Uint8Array())]);
+}
+function hdr(w,h,d){
+  const a=floats(d),o=new Uint8Array(w*h*4);if(a.length<w*h*4)throw Error('sky face is too small');
+  for(let i=0;i<o.length;i+=4){
+    const m=Math.max(a[i],a[i+1],a[i+2]);if(!(m>1e-32))continue;
+    let e=Math.floor(Math.log2(m))+1,q=m/2**e;if(q>=1){q/=2;e++}else if(q<.5){q*=2;e--}
+    const s=q*256/m;for(let c=0;c<3;c++)o[i+c]=Math.max(0,a[i+c]*s);o[i+3]=e+128;
+  }
+  return join([te.encode(`#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y ${h} +X ${w}\n`),o]);
+}
+function thumb(w,h,px){const o=new Uint8ClampedArray(1024),s=Math.min(w,h);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const k=((y+.5)*s/16|0)*w*4+((x+.5)*s/16|0)*4;for(let c=0;c<4;c++)o[(y*16+x)*4+c]=px[k+c]}return o}
+
+// ---------- values
+const floats=b=>new Float32Array(b.slice().buffer),ints=b=>Array.from(new Int32Array(b.slice().buffer));
+const r6=x=>Number(x.toFixed(6)),fl=b=>Array.from(floats(b),r6);
+const i32=b=>{let r=0;for(let i=0;i<4;i++)r|=(b[i]??(b.at(-1)&128?255:0))<<8*i;return r};
+const g=(x,n)=>String(Number(x.toPrecision(n)));
+function str(b){if(Number(dv(b).getBigUint64(0,true))!==b.length-8)throw Error('bad string');return td.decode(b.subarray(8))}
+const isMap=x=>x&&typeof x==='object'&&!Array.isArray(x)&&!(x instanceof Arr)&&!(x instanceof Uint8Array);
+const clamp=x=>Math.min(1,Math.max(0,x)),stem=p=>p.split('/').pop().replace(/\.[^.]*$/,''),bare=p=>p.replace(/\.[^./]*$/,'');
+const CLS={c6b47978204d8dd2:'Block','63a37df3e57e21f2':'LeavesBlock','6f9f58a8f4635912':'GrassBlock',f03e53a589cb0e62:'BackpackBlock','96c6d3be06ba5e54':'SlabBlock','63cc0d5eb102de08':'StairsBlock','96c6d87217ec2f42':'WallBlock','37192440aaca833f':'FactionTotemBlock',dce8d38f09b2bae0:'SaplingBlock',e0e19d0f8ba3319c:'HorizontalBlock',c5a94cdee6cf3adc:'DispenserBlockEntity','8f28b4aa4624b4bf':'BackpackBlockEntity','084e6583c1f19b5c':'FactionTotemBlockEntity','16e02838ed829ee0':'SignBlockEntity','2d0874704795b371':'DispenserBlockEntityRenderer','88ff444993c2d494':'BackpackBlockEntityRenderer','6ec5dd0376d20731':'FactionTotemBlockEntityRenderer',b1ac77bf1dd60357:'SignBlockEntityRenderer'};
+const SIDE=['up','down','north','south','west','east'];
+const EXT=/\.(texture|sound|static_mesh|material|data_asset|font|scene|prefab)$/;
+
+// ---------- conversion
+async function convert(input,emit){
+  let list=input.entries;
+  // A folder may be picked at any level around Content.
+  const at=list.map(e=>/(?:^|\/)Content\//.exec(e.name)).find(Boolean);
+  if(at)list=list.flatMap(e=>{const m=/(?:^|\/)Content\//.exec(e.name);return m?[{...e,name:e.name.slice(m.index+m[0].length)}]:[]});
+  list=list.filter(e=>EXT.test(e.name)).sort((a,b)=>a.name.toLowerCase()<b.name.toLowerCase()?-1:1);
+  if(!list.length)throw Error('No LMNL assets found. Drop files ending in .texture, .sound, .static_mesh, .material, .data_asset or .font.');
+  emit({t:'count',n:list.filter(e=>e.name.endsWith('.texture')).length});
+  const files=[],warnings=[],have=new Map(),U=new Map(),kept=new Map(),near=new Map(),texInfo=new Map(),missing=new Map();
+  const add=(path,kind,data,extra)=>{const b=typeof data==='string'?te.encode(data):data;const f={path,kind,size:b.length,crc:crc(b),blob:new Blob([b],{type:{png:'image/png',mp3:'audio/mpeg',ogg:'audio/ogg',wav:'audio/wav',json:'application/json',glb:'model/gltf-binary'}[path.split('.').pop()]||'application/octet-stream'}),...extra};files.push(f);have.set(path,f);return f};
+  const fail=(n,e)=>warnings.push(`${n}: ${e.message||e}`);
+
+  let done=0;
+  for(const f of list){
+    const type=f.name.split('.').pop(),base=bare(f.name);
+    try{
+      const b=await f.read();U.set(hex(b.subarray(16,32)),f.name);
+      if(type==='texture'){
+        const t=tree(unpack(b)),m=t.CompressedImageData.MipData,w=i32(m[0].Width),h=i32(m[0].Height),d=m[0].Data.data;
+        near.set(f.name,i32(t.SampleInfo.MagnificationFilter)===0);
+        if(td.decode(d.subarray(0,4))==='qoif'){
+          const q=qoi(d);if(q.w!==w||q.h!==h)throw Error('image size mismatch');
+          const p=`textures/${base}.png`,x=await png(w,h,q.px);add(p,'textures',x,{w,h});texInfo.set(p,{bytes:x,alpha:q.min<255});
+          emit({t:'tex',px:thumb(w,h,q.px)});
+        }else m.forEach((x,i)=>add(`textures/${base}_face${i}.hdr`,'textures',hdr(w,h,x.Data.data),{w,h}));
+      }else if(type==='sound'){
+        const d=tree(unpack(b)).SoundFileData.data,s=td.decode(d.subarray(0,4)),x=s==='OggS'?'ogg':s==='RIFF'?'wav':s.startsWith('ID3')||d[0]===255&&(d[1]&0xe0)===0xe0?'mp3':null;
+        if(!x)throw Error('unknown audio format');
+        add(`sounds/${base.replace(/^Sounds\//,'')}.${x}`,'sounds',d);
+      }else if(type==='font'){
+        const t=tree(unpack(b)),A=t.AtlasData,w=i32(A.Width),h=i32(A.Height),a=floats(A.Data.data);if(a.length!==w*h*4)throw Error('unknown atlas format');
+        add(`fonts/${base.replace(/^Fonts\//,'')}.png`,'fonts',await png(w,h,Uint8ClampedArray.from(a,(_,i)=>{const y=i/(w*4)|0;return a[(h-1-2*y)*w*4+i]*255})),{w,h});
+        const D=b=>Array.from(new Float64Array(b.slice().buffer)),glyphs=Object.fromEntries(Object.entries(t.Glyphs).map(([k,v])=>[/^[0-9a-f]{8}$/.test(k)?parseInt(k.match(/../g).reverse().join(''),16):k,{index:i32(v.Index),advance:D(v.Advance)[0],atlasBounds:D(v.QuadAtlasBounds),planeBounds:D(v.QuadPlaneBounds)}]));
+        add(`fonts/${base.replace(/^Fonts\//,'')}.json`,'fonts',JSON.stringify({atlasBoundsOrigin:'bottom left',metrics:Object.fromEntries(Object.entries(t.Metrics).map(([k,v])=>[k,D(v)[0]])),glyphs},null,1));
+      }else if(type==='scene'||type==='prefab')throw Error('scenes and prefabs are not supported');
+      else if(type==='static_mesh'||type==='material'||type==='data_asset')kept.set(f.name,unpack(b));
+    }catch(e){fail(f.name,e)}
+    emit({t:'step',stage:'Reading assets',done:++done,total:list.length});
+  }
+
+  const load=p=>{const b=kept.get(p);if(!b)throw Error('missing '+p);return tree(b)};
+  // Loose files have no folder, so block models are recognised by their fields as well.
+  const modelSet=new Set([...kept.keys()].filter(k=>{if(!k.endsWith('.data_asset'))return false;if(k.includes('/Blocks/Models/'))return true;try{const t=load(k);return !!(t.Elements&&t.Parent&&t.AmbientOcclusion)}catch{return false}}));
+  const isModel=p=>modelSet.has(p)||p.includes('/Blocks/Models/'),modelName=p=>p.includes('/Blocks/Models/')?bare(p).split('/Blocks/Models/')[1]:bare(p);
+  const outPath=p=>{
+    const b=bare(p);
+    if(p.endsWith('.texture'))return[`textures/${b}.png`,`textures/${b}_face0.hdr`].find(x=>have.has(x))??null;
+    if(p.endsWith('.sound'))return['mp3','ogg','wav'].map(x=>`sounds/${b.replace(/^Sounds\//,'')}.${x}`).find(x=>have.has(x))??null;
+    if(p.endsWith('.static_mesh'))return`meshes/${b.replace(/^Meshes\//,'')}.glb`;
+    if(isModel(p))return'model:'+modelName(p);
+    return p;
+  };
+  const Z='0'.repeat(32);
+  const ref=b=>{const u=hex(b);if(u===Z)return null;if(!U.has(u)){missing.set(u,(missing.get(u)||0)+1);return'missing:'+u}return outPath(U.get(u))};
+  const refs=a=>a instanceof Arr?Array.from({length:a.data.length/16},(_,i)=>ref(a.data.subarray(i*16,i*16+16))):a;
+
+  // meshes
+  const material=b=>{
+    const h=hex(b),p=U.get(h);if(!p||!kept.has(p))return{name:'default',color:[1,1,1,1],rough:1,tex:null,lack:h===Z?null:'material'};
+    const m=load(p),c=m.ColorParams||{},f=(k,d)=>c[k]?fl(c[k]):d,tb=(m.TextureParams||{}).BaseColorTex,r=tb?ref(tb):null;
+    return{name:stem(p),color:f('BaseColor',[1,1,1,1]),rough:f('Roughness',[1])[0],emit:f('Emission',[0,0,0,0]).slice(0,3),tex:r&&r.endsWith('.png')&&have.has(r)?r:null,lack:r&&r.startsWith('missing:')?`texture (used by ${p})`:null,near:!!tb&&!!near.get(U.get(hex(tb)))};
+  };
+  const report=[],meshes=[...kept.keys()].filter(k=>k.endsWith('.static_mesh'));done=0;
+  for(const rel of meshes){
+    try{
+      const m=load(rel),l=m.LodResources[0],v=floats(l.Vertices.data),ix=new Uint32Array(l.Indices.data.slice().buffer),nv=v.length/16,nt=ix.length/3,notes=[];
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),col=new Float32Array(nv*4),mean=[0,0,0];let colored=false;
+      for(let i=0;i<nv;i++){
+        const k=i*16,L=Math.max(Math.hypot(v[k+5],v[k+6],v[k+7]),1e-12);
+        for(let c=0;c<3;c++){pos[i*3+c]=v[k+c];nor[i*3+c]=v[k+5+c]/L;mean[c]+=v[k+c]/nv}
+        uv[i*2]=v[k+3];uv[i*2+1]=v[k+4];
+        for(let c=0;c<4;c++){col[i*4+c]=v[k+12+c];if(Math.abs(v[k+12+c]-1)>1.001e-5)colored=true}
+      }
+      let inward=0,vol=0;
+      for(let i=0;i<nt;i++){
+        const [a,b,c]=ix.subarray(i*3,i*3+3);if(Math.max(a,b,c)>=nv)throw Error('index out of range');
+        const e=[0,1,2].map(x=>pos[b*3+x]-pos[a*3+x]),f=[0,1,2].map(x=>pos[c*3+x]-pos[a*3+x]);
+        const x=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];
+        let s=0;for(let q=0;q<3;q++){s+=x[q]*(nor[a*3+q]+nor[b*3+q]+nor[c*3+q]);vol+=x[q]*(pos[a*3+q]-mean[q])}
+        if(s<0)inward++;
+      }
+      if(inward>nt/2){for(let i=0;i<nor.length;i++)nor[i]=-nor[i];notes.push('normals inverted')}
+      if(vol<=0)notes.push('NEGATIVE VOLUME');if(colored)notes.push('vertex colors');if(m.LodResources.length>1)notes.push('extra LODs dropped');
+      const mats=(m.Materials||[]).map(x=>material(x.Material));if(!mats.length)mats.push(material(new Uint8Array(16)));
+      for(const x of new Set(mats.map(q=>q.lack).filter(Boolean)))warnings.push(`${rel}: converted without its ${x}, which was not among the files you dropped`);
+      const secs=l.Sections.map(s=>{
+        let a=i32(s.FirstIndex),k=i32(s.NumTriangles),mi=i32(s.MaterialIndex);if(a%3||a/3+k>nt)throw Error('bad section');
+        if(mi>=mats.length){notes.push(`material slot ${mi} missing, used 0`);mi=0}return[a/3,k,mi];
+      });
+      const cover=secs.reduce((s,x)=>s+x[1],0);if(cover!==nt)notes.push(`sections cover ${cover} of ${nt} tris`);
+
+      const name=bare(rel).replace(/^Meshes\//,''),sn=stem(rel),parts=[],bv=[],ac=[];let len=0;
+      const push=(d,target)=>{const pad=-len&3;if(pad){parts.push(new Uint8Array(pad));len+=pad}bv.push({buffer:0,byteOffset:len,byteLength:d.length,...(target&&{target})});parts.push(d);len+=d.length;return bv.length-1};
+      const acc=(a,type,n,ct,target,mm)=>{
+        const x={bufferView:push(new Uint8Array(a.buffer,a.byteOffset,a.byteLength),target),componentType:ct,count:a.length/n,type};
+        if(mm){x.min=[Infinity,Infinity,Infinity];x.max=[-Infinity,-Infinity,-Infinity];a.forEach((q,i)=>{x.min[i%3]=Math.min(x.min[i%3],q);x.max[i%3]=Math.max(x.max[i%3],q)})}
+        ac.push(x);return ac.length-1;
+      };
+      const attributes={POSITION:acc(pos,'VEC3',3,5126,34962,true),NORMAL:acc(nor,'VEC3',3,5126,34962),TEXCOORD_0:acc(uv,'VEC2',2,5126,34962)};
+      if(colored)attributes.COLOR_0=acc(col,'VEC4',4,5126,34962);
+      const j={asset:{version:'2.0',generator:'lmnl export'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name:sn}],meshes:[{name:sn,primitives:secs.map(([a,k,mi])=>({attributes,indices:acc(ix.slice(a*3,(a+k)*3),'SCALAR',1,5125,34963),material:mi}))}],materials:[],accessors:ac,bufferViews:bv};
+      const images=[],textures=[],samplers=[];
+      for(const q of mats){
+        const pb={baseColorFactor:q.color.map(clamp),metallicFactor:0,roughnessFactor:clamp(q.rough)};
+        if(q.tex){
+          const x=texInfo.get(q.tex);q.alpha=x.alpha;images.push({bufferView:push(x.bytes),mimeType:'image/png'});
+          samplers.push({magFilter:q.near?9728:9729,minFilter:9987,wrapS:10497,wrapT:10497});textures.push({source:images.length-1,sampler:samplers.length-1});pb.baseColorTexture={index:textures.length-1};
+        }
+        j.materials.push({...(q.alpha&&{alphaMode:'MASK',alphaCutoff:.5}),name:q.name,pbrMetallicRoughness:pb,emissiveFactor:(q.emit||[0,0,0]).map(clamp)});
+      }
+      if(images.length)Object.assign(j,{images,textures,samplers});
+      const pad=-len&3;if(pad){parts.push(new Uint8Array(pad));len+=pad}j.buffers=[{byteLength:len}];
+      let js=te.encode(JSON.stringify(j));js=join([js,new Uint8Array(-js.length&3).fill(32)]);
+      const H=new Uint8Array(20),B=new Uint8Array(8),h=dv(H),bh=dv(B);h.setUint32(0,0x46546C67,true);h.setUint32(4,2,true);h.setUint32(8,28+js.length+len,true);h.setUint32(12,js.length,true);h.setUint32(16,0x4E4F534A,true);bh.setUint32(0,len,true);bh.setUint32(4,0x004E4942,true);
+      add(`meshes/${name}.glb`,'meshes',join([H,js,B,...parts]),{tris:nt,links:mats.map(q=>q.tex).filter(Boolean)});
+
+      const mn=(q,i)=>`${i}_${q.name}`.replace(/ /g,'_'),up='../'.repeat(name.split('/').length),o=[`mtllib ${sn}.mtl`,`o ${sn}`];
+      for(let i=0;i<nv;i++)o.push(`v ${g(pos[i*3],7)} ${g(pos[i*3+1],7)} ${g(pos[i*3+2],7)}`);
+      for(let i=0;i<nv;i++)o.push(`vt ${g(uv[i*2],7)} ${g(1-uv[i*2+1],7)}`);
+      for(let i=0;i<nv;i++)o.push(`vn ${g(nor[i*3],6)} ${g(nor[i*3+1],6)} ${g(nor[i*3+2],6)}`);
+      for(const[a,k,mi]of secs){o.push('usemtl '+mn(mats[mi],mi));for(let i=a;i<a+k;i++)o.push('f '+[0,1,2].map(c=>{const x=ix[i*3+c]+1;return`${x}/${x}/${x}`}).join(' '))}
+      add(`meshes/${name}.obj`,'meshes',o.join('\n')+'\n');
+      add(`meshes/${name}.mtl`,'meshes',mats.map((q,i)=>`newmtl ${mn(q,i)}\nKd ${q.color.slice(0,3).map(x=>g(x,6)).join(' ')}\n`+(q.tex?`map_Kd ${up}${q.tex}\n`:'')+(q.alpha?`map_d ${up}${q.tex}\n`:'')).join(''));
+      report.push({mesh:name,vertices:nv,triangles:nt,materials:mats.map(q=>({name:q.name,texture:q.tex})),notes});
+    }catch(e){fail(rel,e)}
+    emit({t:'step',stage:'Building meshes',done:++done,total:meshes.length});
+  }
+  if(report.length>1)add('meshes/meshes.json','meshes',JSON.stringify(report,null,1));
+
+  // blocks
+  emit({t:'step',stage:'Reading block data',done:0,total:1});
+  const cls=b=>{const id=dv(b).getBigUint64(0,true).toString(16).padStart(16,'0');return/^0+$/.test(id)?null:{id,inferredClass:CLS[id]??null}};
+  const KIND={};for(const[ks,f]of[['BlockType BlockEntityType BlockEntityRendererType',cls],['BreakSound PlaceSound WalkSound HandPrefab',ref],['BreakSoundPitch PlaceSoundPitch WalkSoundPitch',b=>fl(b)[0]],['Color LightColor LightFilter',b=>Array.from(b)],['Name CustomItemName',str],['CullMode RenderBucketMode Durability LightLevel LightOpacity',b=>b[0]],['Material MaxStackSize',i32],['Models ObjMeshes EmissionTextures',refs]])for(const k of ks.split(' '))KIND[k]=f;
+  const tags=a=>{const o=[],d=a.data;for(let p=0;p<d.length;){const n=Number(dv(d).getBigUint64(p,true));o.push(td.decode(d.subarray(p+8,p+8+n)));p+=8+n}return o};
+  const sk=k=>/^0[0-5]000000$/.test(k)?SIDE[+k[1]]:k,mapv=(o,f,kf=x=>x)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[kf(k),f(v)]));
+  let blocks=[];
+  const find=n=>[...kept.keys()].find(k=>k.split('/').pop()===n),BD=find('BlockDefinitions.data_asset'),AD=find('VoxelAtlasData.data_asset');
+  if(BD)try{
+    load(BD).Blocks.forEach((b,index)=>{
+      const o={index};
+      for(const[k,v]of Object.entries(b))try{
+        if(KIND[k])o[k]=KIND[k](v);else if(k==='Tags')o[k]=tags(v);
+        else if(k==='Textures'||k==='EmissionSideTextures')o[k]=mapv(v,ref,sk);
+        else if(v.length===1&&v[0]<2)o[k]=!!v[0];else throw Error('unknown field layout');
+      }catch(e){fail(`block ${index}, ${k}`,e)}
+      blocks.push(o);
+    });
+    add('blocks/blocks.json','blocks',JSON.stringify(blocks,null,1));
+  }catch(e){fail(BD,e)}
+  const slot=t=>({name:str(t.Name),texture:ref(t.Texture)}),M={};
+  for(const r of modelSet)try{
+    const m=load(r),o={parent:ref(m.Parent),ambientOcclusion:!!m.AmbientOcclusion[0],elements:[]};
+    for(const e of Array.isArray(m.Elements)?m.Elements:[]){const q=e.Rotation;o.elements.push({from:fl(e.From),to:fl(e.To),rotation:{angle:fl(q.Angle)[0],axis:i32(q.Axis),origin:fl(q.Origin)},faces:mapv(e.Faces,a=>({uv:fl(a.UV),rotation:i32(a.Rotation),cullFace:a.CullFaceEnabled[0]?SIDE[i32(a.CullFace)]:null,texture:slot(a.Texture)}),sk)})}
+    if(isMap(m.Textures))o.textures=mapv(m.Textures,slot);if(isMap(m.Display))o.displayRawFloats=mapv(m.Display,fl);
+    M[modelName(r)]=o;
+  }catch(e){fail(r,e)}
+  if(Object.keys(M).length)add('blocks/block_models.json','blocks',JSON.stringify(M,null,1));
+  if(AD)try{
+    const a=load(AD);add('blocks/atlas.json','blocks',JSON.stringify({width:i32(a.AtlasWidth),height:i32(a.AtlasHeight),gutter:i32(a.GutterSize),texture:ref(a.AtlasTexture),entries:a.Entries.map(e=>({texture:ref(e.OriginalTexture),offset:ints(e.PixelOffset),size:ints(e.PixelSize),frames:i32(e.FrameCount),uvOffsetAndSize:Array.from(floats(e.UVRect))}))},null,1));
+  }catch(e){fail(AD,e)}
+  // everything else becomes a property list
+  const plain=x=>x===0||Math.abs(x)>1e-5&&Math.abs(x)<1e7;
+  const guess=b=>{
+    const n=b.length,v=dv(b);
+    if(n===8&&b.every(x=>!x))return null;
+    if(n>=8&&Number(v.getBigUint64(0,true))===n-8)return td.decode(b.subarray(8));
+    if(n===1)return b[0];
+    if(n===4){const i=v.getInt32(0,true),f=v.getFloat32(0,true);return Math.abs(i)>65536&&plain(f)?r6(f):i}
+    if(n===12||n===16){const u=hex(b);if(U.has(u))return outPath(U.get(u));const f=fl(b);if(Array.from(floats(b)).every(plain))return f}
+    return{hex:n>64?hex(b.subarray(0,64))+'...':hex(b),bytes:n};
+  };
+  const dump=x=>x instanceof Uint8Array?guess(x):x instanceof Arr?{count:x.count,stride:x.stride,...guess(x.data)?.hex&&{hex:guess(x.data).hex}}:Array.isArray(x)?x.map(dump):mapv(x,dump);
+  for(const r of kept.keys())if(/\.(material|data_asset)$/.test(r)&&r!==BD&&r!==AD&&!modelSet.has(r))try{
+    const t=load(r),o=dump(t);
+    if(t.TextureParams)o.TextureParams=mapv(t.TextureParams,ref);if(t.ColorParams)o.ColorParams=mapv(t.ColorParams,fl);
+    add(`properties/${r}.json`,'properties',JSON.stringify(o,null,1));
+  }catch(e){fail(r,e)}
+  if(missing.size)warnings.push(`${missing.size} linked asset${missing.size===1?' was':'s were'} not among the files you dropped. In JSON files they appear as "missing:" and an ID.`);
+  return{files,warnings,blocks};
+}
+if(typeof importScripts==='function')onmessage=async e=>{
+  try{const i=e.data;if(i.files)i.entries=i.files.map(f=>({name:f.path,read:async()=>new Uint8Array(await f.file.arrayBuffer())}));postMessage({t:'done',...await convert(i,m=>postMessage(m))})}
+  catch(x){postMessage({t:'error',message:x.message||String(x)})}
+};
+</script>
+
+<script src="../assets/site.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0)+' MB';
+let worker,result,urls=new Map(),tab='textures',tiles=0,source='lmnl',stopViewer=()=>{};
+const url=f=>{if(!urls.has(f))urls.set(f,URL.createObjectURL(f.blob));return urls.get(f)};
+
+// The wall: every converted texture becomes one block, stacked from the ground up.
+const wall=$('wall'),wx=wall.getContext('2d');let cols=1;
+function resetWall(n){tiles=0;wall.hidden=!n;if(!n)return;cols=Math.min(innerWidth<700?40:80,Math.max(8,Math.ceil(Math.sqrt(n*4))));wall.width=cols*16;wall.height=Math.ceil(n/cols)*16}
+function brick(px){
+  const rows=wall.height/16;let r=tiles/cols|0;
+  if(r>=rows){wx.drawImage(wall,0,16);wx.clearRect(0,0,wall.width,16);tiles-=cols;r--}
+  wx.putImageData(new ImageData(px,16,16),tiles%cols*16,wall.height-16*(r+1));tiles++;
+}
+function stop(){if(worker){worker.terminate();worker=null}}
+function showError(m){$('error').textContent=m;$('error').hidden=false;$('work').hidden=true}
+function start(msg,name){
+  stop();stopViewer();for(const u of urls.values())URL.revokeObjectURL(u);urls.clear();result=null;source=name;
+  $('error').hidden=$('out').hidden=true;$('work').hidden=$('status').hidden=false;$('stage').textContent='Opening '+name;$('prog').removeAttribute('value');resetWall(0);
+  const u=URL.createObjectURL(new Blob([$('core').textContent],{type:'text/javascript'}));worker=new Worker(u);
+  worker.onerror=e=>{stop();showError('The converter stopped: '+(e.message||'unknown error'))};
+  worker.onmessage=({data:d})=>{
+    if(d.t==='count')resetWall(d.n);
+    else if(d.t==='tex')brick(d.px);
+    else if(d.t==='step'){$('prog').value=d.done/d.total;$('stage').textContent=d.total>1?`${d.stage}: ${num(d.done)} of ${num(d.total)}`:d.stage}
+    else if(d.t==='error'){stop();showError(d.message)}
+    else{stop();result=d;finish()}
+  };
+  worker.postMessage(msg);$('work').scrollIntoView();
+}
+$('cancel').onclick=()=>{stop();$('work').hidden=true};
+const begin=a=>{if(a.length)start({files:a},a.length===1?a[0].file.name:`${num(a.length)} files`)};
+$('pick').onchange=e=>{begin([...e.target.files].map(f=>({path:f.name,file:f})));e.target.value=''};
+$('dir').onchange=e=>{begin([...e.target.files].map(f=>({path:f.webkitRelativePath,file:f})));e.target.value=''};
+for(const t of['dragover','drop'])addEventListener(t,e=>e.preventDefault());
+addEventListener('dragover',()=>$('drop').classList.add('over'));
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
+async function walk(en,path,out){
+  if(en.isFile)out.push({path:path+en.name,file:await new Promise((y,n)=>en.file(y,n))});
+  else{const rd=en.createReader();for(let l;(l=await new Promise((y,n)=>rd.readEntries(y,n))).length;)for(const x of l)await walk(x,path+en.name+'/',out)}
+}
+addEventListener('drop',async e=>{
+  $('drop').classList.remove('over');
+  const loose=[...e.dataTransfer.files],en=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),out=[];
+  try{if(en.some(x=>x.isDirectory))for(const x of en)await walk(x,'',out);else out.push(...loose.map(f=>({path:f.name,file:f})));begin(out)}
+  catch(x){showError('Could not read what you dropped: '+x.message)}
+});
+
+// ---------- download as ZIP (stored, since PNG and audio are already compressed)
+function zip(files){
+  const parts=[],cd=[];let off=0,cs=0;
+  for(const f of files){
+    const n=new TextEncoder().encode(f.path),l=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    l.setUint32(0,0x04034b50,true);c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);
+    for(const[v,p]of[[l,4],[c,6]]){v.setUint16(p,20,true);v.setUint16(p+2,0x800,true);v.setUint16(p+8,0x21,true);v.setUint32(p+10,f.crc,true);v.setUint32(p+14,f.size,true);v.setUint32(p+18,f.size,true);v.setUint16(p+22,n.length,true)}
+    c.setUint32(42,off,true);parts.push(l.buffer,n,f.blob);cd.push(c.buffer,n);off+=30+n.length+f.size;cs+=46+n.length;
+  }
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,e.buffer],{type:'application/zip'});
+}
+function save(files,label){const one=files.length===1,u=URL.createObjectURL(one?files[0].blob:zip(files)),a=el('a',{href:u,download:one?files[0].path.split('/').pop():`lmnl-${label}.zip`});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+
+// ---------- results
+const LABEL={textures:'Textures',meshes:'Models',sounds:'Sounds',blocks:'Blocks',fonts:'Fonts',properties:'Properties'};
+const shown=k=>k==='blocks'&&result.blocks.length?result.blocks:result.files.filter(f=>f.kind===k&&(k!=='meshes'||f.path.endsWith('.glb')));
+function finish(){
+  $('status').hidden=true;$('out').hidden=false;
+  const size=a=>a.reduce((s,f)=>s+f.size,0),all=result.files;
+  $('sum').textContent=all.length?`${source} converted to ${num(all.length)} file${all.length===1?'':'s'}`:`Could not convert ${source}`;$('all').hidden=!all.length;$('warn').open=!all.length||result.warnings.length<4;$('bar').hidden=!all.length;$('view').replaceChildren();
+  $('all').textContent=`${all.length===1?'Download '+all[0].path.split('/').pop():'Download everything'} (${mb(size(all))})`;$('all').onclick=()=>save(all,'export');
+  const kinds=Object.keys(LABEL).filter(k=>shown(k).length);
+  $('parts').replaceChildren(...(kinds.length<2?[]:kinds).map(k=>{
+    let a=all.filter(f=>f.kind===k);
+    if(k==='meshes'){const need=new Set(a.flatMap(f=>f.links||[]));a=a.concat(all.filter(f=>need.has(f.path)))} // keeps OBJ texture links working
+    return el('button',{textContent:`${LABEL[k]} only (${mb(size(a))})`,onclick:()=>save(a,LABEL[k].toLowerCase())});
+  }));
+  const w=result.warnings;$('warn').hidden=!w.length;$('warn').firstChild.textContent=`${num(w.length)} note${w.length===1?'':'s'}`;$('warn').lastElementChild.replaceChildren(...w.map(x=>el('li',{textContent:x})));
+  $('tabs').replaceChildren(...kinds.map(k=>el('button',{textContent:`${LABEL[k]} (${num(shown(k).length)})`,onclick:()=>{tab=k;$('q').value='';render()}})));
+  $('tabs').kinds=kinds;tab=kinds[0];$('q').value='';if(tab)render();
+}
+$('q').oninput=()=>render();
+function render(){
+  stopViewer();[...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',$('tabs').kinds[i]===tab));
+  const q=$('q').value.trim().toLowerCase().replace(/\s+/g,'_'),items=shown(tab).filter(x=>(x.path||x.Name||'').toLowerCase().replace(/\s+/g,'_').includes(q)),v=$('view');
+  $('n').textContent=items.length?`${num(items.length)} shown`:'No matches';v.replaceChildren();if(!items.length)return;
+  const short=f=>f.path.split('/').pop();
+  if(tab==='textures'||tab==='fonts')v.append(el('div',{id:'grid',className:items.length<7?'few':''},...items.map(f=>el('a',{href:url(f),download:short(f),title:f.path+(f.w?`, ${f.w}×${f.h}`:'')},...(f.path.endsWith('.png')?[el('img',{loading:'lazy',alt:'',src:url(f)})]:[]),short(f)))));
+  if(tab==='sounds')v.append(el('ul',{id:'sounds'},...items.map(f=>el('li',{},el('a',{href:url(f),download:short(f),textContent:f.path.replace('sounds/','')}),el('audio',{controls:true,preload:'none',src:url(f)})))));
+  if(tab==='properties'||tab==='blocks'&&!result.blocks.length)for(const f of items){
+    const p=el('pre'),d=el('details',{open:items.length===1},el('summary',{textContent:f.path.replace(/^\w+\//,'')}),el('p',{},el('a',{href:url(f),download:short(f),textContent:'Download JSON'})),p);
+    d.ontoggle=async()=>{if(d.open&&!p.textContent){const t=await f.blob.text();p.textContent=t.length>2e5?t.slice(0,2e5)+'\n(preview cut; download for the rest)':t}};v.append(d);
+  }
+  if(tab==='blocks'&&result.blocks.length){
+    const by=new Map(result.files.map(f=>[f.path,f])),t=el('table');
+    t.append(el('tr',{},...['','Name','Durability','Light','Stack','Model','All fields'].map(x=>el('th',{textContent:x}))),...items.map(b=>{
+      const f=by.get(Object.values(b.Textures||{}).find(Boolean)),d=el('details',{},el('summary',{textContent:'Show'}));
+      d.ontoggle=()=>{if(d.open&&d.children.length<2)d.append(el('pre',{textContent:JSON.stringify(b,null,1)}))};
+      return el('tr',{},el('td',{},...(f?[el('img',{loading:'lazy',alt:'',src:url(f)})]:[])),...[b.Name,b.IsUnbreakable?'Unbreakable':b.Durability,b.LightLevel,b.MaxStackSize,(b.Models||[]).map(m=>m?.replace('model:','')).join(', ')].map(x=>el('td',{textContent:x??''})),el('td',{},d));
+    }));v.append(el('div',{className:'scroll'},t));
+  }
+  if(tab==='meshes'){
+    const s=el('select',{size:Math.max(2,Math.min(26,items.length)),ariaLabel:'Model'},...items.map((f,i)=>el('option',{value:i,textContent:f.path.slice(7,-4)}))),c=el('canvas',{id:'gl',ariaLabel:'3D preview. Drag to rotate.'}),info=el('p');
+    v.append(el('div',{id:'models'},s,el('div',{},c,info)));const show=viewer(c);
+    s.onchange=()=>{const f=items[s.value];info.replaceChildren(`${num(f.tris)} triangles. Drag to rotate. `,el('a',{href:url(f),download:short(f),textContent:'Download GLB'}));show(f)};
+    s.value=0;s.onchange();
+  }
+}
+
+// ---------- small WebGL viewer for the GLB files this page writes
+function viewer(cv){
+  const gl=cv.getContext('webgl',{antialias:true});if(!gl||!gl.getExtension('OES_element_index_uint')){cv.replaceWith('3D preview needs WebGL.');return()=>{}}
+  const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);return x},P=gl.createProgram();
+  gl.attachShader(P,sh(gl.VERTEX_SHADER,'attribute vec3 p,n;attribute vec2 t;uniform vec3 c;uniform vec4 r;uniform vec2 s;varying vec2 u;varying float l;vec3 R(vec3 v){v=vec3(r.x*v.x+r.y*v.z,v.y,r.x*v.z-r.y*v.x);return vec3(v.x,r.z*v.y-r.w*v.z,r.w*v.y+r.z*v.z);}void main(){vec3 v=R(p-c);u=t;l=.55+.45*max(0.,dot(R(n),vec3(.3,.6,.74)));gl_Position=vec4(v.xy*s,-v.z*s.y*.3,1.);}'));
+  gl.attachShader(P,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D m;uniform vec4 k;uniform float cut;varying vec2 u;varying float l;void main(){vec4 a=texture2D(m,u);if(a.a<cut)discard;gl_FragColor=vec4(a.rgb*k.rgb*l,1.);}'));
+  gl.linkProgram(P);gl.useProgram(P);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+  const U=n=>gl.getUniformLocation(P,n),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let M=null,yaw=.6,pitch=.45,drag=null,raf,seq=0;
+  cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>drag=null;
+  cv.onpointermove=e=>{if(drag){yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]}};
+  function frame(){
+    raf=requestAnimationFrame(frame);const d=devicePixelRatio||1,w=cv.clientWidth*d|0,h=cv.clientHeight*d|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+    gl.viewport(0,0,w,h);gl.clearColor(.06,.05,.05,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(!M)return;
+    if(!drag&&!still)yaw+=.006;const z=1.7/M.size;
+    gl.uniform3fv(U('c'),M.c);gl.uniform4f(U('r'),Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch));gl.uniform2f(U('s'),z*Math.min(1,h/w),z*Math.min(1,w/h));
+    for(const x of M.prims){gl.bindTexture(gl.TEXTURE_2D,x.tex);gl.uniform4fv(U('k'),x.k);gl.uniform1f(U('cut'),x.cut);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,x.ib);gl.drawElements(gl.TRIANGLES,x.n,gl.UNSIGNED_INT,0)}
+  }
+  frame();stopViewer=()=>{cancelAnimationFrame(raf);gl.getExtension('WEBGL_lose_context')?.loseContext();stopViewer=()=>{}};
+  return async f=>{
+    const me=++seq,b=await f.blob.arrayBuffer(),n=new DataView(b).getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,n))),bin=28+n;
+    const view=i=>{const v=j.bufferViews[i];return new Uint8Array(b,bin+v.byteOffset,v.byteLength)};
+    const imgs=await Promise.all((j.images||[]).map(i=>createImageBitmap(new Blob([view(i.bufferView)],{type:'image/png'}),{premultiplyAlpha:'none'})));if(me!==seq||gl.isContextLost())return;
+    const at=j.meshes[0].primitives[0].attributes,ab=(name,a,k)=>{const l=gl.getAttribLocation(P,name);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,view(j.accessors[a].bufferView),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)};
+    ab('p',at.POSITION,3);ab('n',at.NORMAL,3);ab('t',at.TEXCOORD_0,2);
+    const{min,max}=j.accessors[at.POSITION],prims=j.meshes[0].primitives.map(x=>{
+      const m=j.materials[x.material],pb=m.pbrMetallicRoughness,t=pb.baseColorTexture&&j.textures[pb.baseColorTexture.index],im=t&&imgs[t.source],tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+      if(im)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+      const pot=!im||!(im.width&im.width-1)&&!(im.height&im.height-1);
+      for(const q of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,q,gl.NEAREST);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,pot?gl.REPEAT:gl.CLAMP_TO_EDGE);
+      const ib=gl.createBuffer(),a=j.accessors[x.indices];gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,view(a.bufferView),gl.STATIC_DRAW);
+      return{tex,ib,n:a.count,k:pb.baseColorFactor,cut:m.alphaMode==='MASK'?m.alphaCutoff:0};
+    });
+    M={c:min.map((x,i)=>(x+max[i])/2),size:Math.hypot(...min.map((x,i)=>max[i]-x))||1,prims};
+  };
+}
+</script>
+</body>
+</html>

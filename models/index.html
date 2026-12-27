@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Models - Factions Archive</title>
+<link rel="icon" href="../Factions Archive Logo.png">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-page="models">
+<div class="world"><div class="title">
+  <img src="../Factions Archive Logo.png" alt="">
+  <div><h1>Models</h1><p>Items, tools and player parts from the game. Pick one and drag to turn it.</p></div>
+</div></div>
+<main>
+<div class="tools"><input type="search" id="q" placeholder="Search models" aria-label="Search models"></div>
+<div class="models"><div class="grid" id="grid"></div>
+<section class="panel stage"><canvas id="gl" aria-label="3D model. Drag to rotate."></canvas><h2 id="name"></h2><dl id="info"></dl><a class="btn main" id="link" download>Download GLB</a></section></div>
+</main>
+<script src="data.js"></script>
+<script src="../assets/site.js"></script>
+<script src="../assets/viewer.js"></script>
+<script>
+const $=id=>document.getElementById(id),show=viewer($('gl'));let cur='';
+function pick(m){
+  cur=m.n;$('name').textContent=m.l;$('info').replaceChildren(...[['Triangles',num(m.t)],['File',m.n]].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
+  $('link').href='glb/'+encodeURIComponent(m.f);$('link').download=m.f;show({blob:new Blob([Uint8Array.from(atob(m.g),c=>c.charCodeAt(0))])});mark();
+}
+function mark(){grid.querySelectorAll('.slot').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===cur))}
+const grid=$('grid');
+function render(){
+  const q=$('q').value.trim().toLowerCase(),a=MODELS.filter(m=>(m.l+m.n).toLowerCase().includes(q));
+  grid.replaceChildren(...(a.length?a.map(m=>{const i=el('i'),b=el('button',{className:'slot',onclick:()=>{pick(m);if(innerWidth<=960)$('gl').scrollIntoView({block:'center'})}},i,m.l);b.dataset.n=m.n;Object.assign(i.style,{backgroundImage:'url(icons.png)',backgroundSize:'512px auto',backgroundPosition:`${-(m.i%8)*64}px ${-Math.floor(m.i/8)*64}px`,imageRendering:'auto'});return b}):[el('p',{className:'panel empty',style:'grid-column:1/-1',textContent:'No models match that search.'})]));mark();
+}
+$('q').oninput=render;render();pick(MODELS.find(m=>m.n==='Sword/SM_Sword'));
+</script>
+</body>
+</html>
