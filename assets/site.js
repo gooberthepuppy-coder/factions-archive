@@ -5,7 +5,7 @@ const num=n=>n.toLocaleString('en-US');
 const pretty=f=>{const s=f.split('/').pop().replace(/\.png$/,'').replace(/_/g,' ').trim();return s.charAt(0).toUpperCase()+s.slice(1)};
 
 (function hotbar(){
-  const here=document.body.dataset.page,items=[['home','Home','index.html','Factions Archive Logo.png'],['textures','Textures','textures/index.html','assets/tile-textures.png'],['sounds','Sounds','sounds/index.html','assets/tile-sounds.png'],['models','Models','models/index.html','assets/tile-models.png'],['wip','WIP','wip/index.html','assets/tile-wip.jpg'],['converter','Converter','converter/index.html','assets/tile-converter.png']];
+  const here=document.body.dataset.page,items=[['home','Home','index.html','Factions Archive Logo.png'],['textures','Textures','textures/index.html','assets/tile-textures.png'],['sounds','Sounds','sounds/index.html','assets/tile-sounds.png'],['models','Models','models/index.html','assets/tile-models.png'],['wip','Development','wip/index.html','assets/tile-wip.jpg'],['converter','Converter','converter/index.html','assets/tile-converter.png']];
   document.body.append(el('nav',{className:'hotbar',ariaLabel:'Archive'},...items.map(([k,t,h,i])=>{const a=el('a',{href:ROOT+h},el('img',{src:ROOT+i,alt:''}),t);if(k===here)a.setAttribute('aria-current','page');return a})));
 })();
 
