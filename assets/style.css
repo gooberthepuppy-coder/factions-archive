@@ -108,6 +108,12 @@ dt{color:var(--muted)}dd{overflow-wrap:anywhere}
 .stage canvas{display:block;width:100%;height:440px;background:url(sky.jpg) 0 100%/cover;cursor:grab;touch-action:none;margin-bottom:16px}
 .stage canvas:active{cursor:grabbing}
 
+/* Unofficial notice */
+.notice strong{color:var(--gold)}
+.about .notice{grid-column:1/-1}
+.home footer.notice{display:none}
+footer.notice{max-width:1160px;margin:0 auto;padding:28px 24px 0;text-align:center;color:var(--muted)}
+
 /* Credits */
 .group{font-size:27px;margin:0 0 14px}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px;margin-bottom:36px}

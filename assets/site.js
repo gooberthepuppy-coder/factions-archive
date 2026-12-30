@@ -9,6 +9,8 @@ const pretty=f=>{const s=f.split('/').pop().replace(/\.png$/,'').replace(/_/g,' 
   document.body.append(el('nav',{className:'hotbar',ariaLabel:'Archive'},...items.map(([k,t,h,i])=>{const a=el('a',{href:ROOT+h},el('img',{src:ROOT+i,alt:''}),t);if(k===here)a.setAttribute('aria-current','page');return a})));
 })();
 
+document.querySelector('main').after(el('footer',{className:'notice'},el('strong',{textContent:'UNOFFICIAL fan archive.'}),' Not made or endorsed by the developers of Factions. All assets belong to their respective developers and creators.'));
+
 (async function terrain(){
   const world=document.querySelector('.world');if(!world)return;
   const cv=el('canvas');cv.setAttribute('aria-hidden','true');world.append(cv);const cx=cv.getContext('2d'),home=document.body.classList.contains('home');
