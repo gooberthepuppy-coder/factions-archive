@@ -1,4 +1,4 @@
-// Small WebGL viewer for the archive GLB files. viewer(canvas) returns show({blob}).
+// Small WebGL viewer for the archive GLB files. viewer(canvas) returns show({blob,skin}). skin (optional PNG blob) replaces the texture of the "Skin" material.
 let stopViewer=()=>{};
 function viewer(cv){
   const gl=cv.getContext('webgl',{antialias:true});if(!gl||!gl.getExtension('OES_element_index_uint')){cv.replaceWith('3D preview needs WebGL.');return()=>{}}
@@ -21,11 +21,11 @@ function viewer(cv){
   return async f=>{
     const me=++seq,b=await f.blob.arrayBuffer(),n=new DataView(b).getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,n))),bin=28+n;
     const view=i=>{const v=j.bufferViews[i];return new Uint8Array(b,bin+v.byteOffset,v.byteLength)};
-    const imgs=await Promise.all((j.images||[]).map(i=>createImageBitmap(new Blob([view(i.bufferView)],{type:'image/png'}),{premultiplyAlpha:'none'})));if(me!==seq||gl.isContextLost())return;
+    const imgs=await Promise.all((j.images||[]).map(i=>createImageBitmap(new Blob([view(i.bufferView)],{type:'image/png'}),{premultiplyAlpha:'none'}))),skin=f.skin&&await createImageBitmap(f.skin,{premultiplyAlpha:'none'});if(me!==seq||gl.isContextLost())return;
     const at=j.meshes[0].primitives[0].attributes,ab=(name,a,k)=>{const l=gl.getAttribLocation(P,name);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,view(j.accessors[a].bufferView),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)};
     ab('p',at.POSITION,3);ab('n',at.NORMAL,3);ab('t',at.TEXCOORD_0,2);
     const{min,max}=j.accessors[at.POSITION],prims=j.meshes[0].primitives.map(x=>{
-      const m=j.materials[x.material],pb=m.pbrMetallicRoughness,t=pb.baseColorTexture&&j.textures[pb.baseColorTexture.index],im=t&&imgs[t.source],tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+      const m=j.materials[x.material],pb=m.pbrMetallicRoughness,t=pb.baseColorTexture&&j.textures[pb.baseColorTexture.index],im=skin&&m.name==='Skin'?skin:t&&imgs[t.source],tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
       if(im)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
       const pot=!im||!(im.width&im.width-1)&&!(im.height&im.height-1);
       for(const q of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,q,gl.NEAREST);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,pot?gl.REPEAT:gl.CLAMP_TO_EDGE);

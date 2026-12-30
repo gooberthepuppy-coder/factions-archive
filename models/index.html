@@ -26,16 +26,21 @@
 <main>
 <div class="tools"><input type="search" id="q" placeholder="Search models" aria-label="Search models"></div>
 <div class="models"><div class="grid" id="grid"></div>
-<section class="panel stage"><canvas id="gl" aria-label="3D model. Drag to rotate."></canvas><h2 id="name"></h2><dl id="info"></dl><a class="btn main" id="link" download>Download GLB</a></section></div>
+<section class="panel stage"><canvas id="gl" aria-label="3D model. Drag to rotate."></canvas><h2 id="name"></h2><dl id="info"></dl><button class="btn" id="skin" hidden></button> <a class="btn main" id="link" download>Download GLB</a></section></div>
 </main>
 <script src="data.js"></script>
+<script src="skins.js"></script>
 <script src="../assets/site.js"></script>
 <script src="../assets/viewer.js"></script>
 <script>
-const $=id=>document.getElementById(id),show=viewer($('gl'));let cur='';const tag=m=>['AdminWand/cube','PoliceWeapon/cube'].includes(m.n)?'Unused':m.n.startsWith('Primitive/')?'Engine':'';
-function pick(m){
-  cur=m.n;$('name').textContent=m.l;$('info').replaceChildren(...[['Triangles',num(m.t)],['File',m.n],...(tag(m)?[['Status',tag(m)+' asset']]:[])].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
-  $('link').href='glb/'+encodeURIComponent(m.f);$('link').download=m.f;show({blob:new Blob([Uint8Array.from(atob(m.g),c=>c.charCodeAt(0))])});mark();
+const $=id=>document.getElementById(id),show=viewer($('gl'));let cur='';const tag=m=>['AdminWand/cube','PoliceWeapon/cube'].includes(m.n)?'Unused':m.n.startsWith('Primitive/')?'Engine':m.n.startsWith('Hoe/')?'Never announced':'';
+const png=(s,type)=>new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type});let skin=-1,last=-1;
+function pick(m,on=true){
+  cur=m.n;$('name').textContent=m.l;$('info').replaceChildren(...[['Triangles',num(m.t)],['File',m.n],...(tag(m)?[['Status',tag(m)==='Never announced'?'In the game, but never announced':tag(m)+' asset']]:[])].flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})]));
+  $('link').href='glb/'+encodeURIComponent(m.f);$('link').download=m.f;const stand=m.n==='SkinItem/Cube_1',b=$('skin');b.hidden=!stand;
+  if(stand&&on){do skin=Math.floor(Math.random()*SKINS.length);while(skin===last);last=skin}else skin=-1;
+  b.textContent=skin<0?'Show random skin':'Hide skin';b.onclick=()=>pick(m,skin<0);
+  show({blob:png(m.g),skin:skin<0?null:png(SKINS[skin],'image/png')});mark();
 }
 function mark(){grid.querySelectorAll('.slot').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===cur))}
 const grid=$('grid');
